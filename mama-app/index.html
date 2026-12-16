@@ -395,7 +395,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 <div id="toast"></div>
 <script>
 /* ================= 基础 ================= */
-const APP_VER='v1.15', APP_VER_DATE='2026-11-23';
+const APP_VER='v1.16', APP_VER_DATE='2026-12-16';
 const STORE='jiuwoMamaV1';
 const $id=x=>document.getElementById(x);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -737,6 +737,8 @@ async function pullParcels(silent){
       /* 连着的 8 位数字也自动拆成 X-X-XXXXXX（与识别/手输/粘贴三口一致） */
       const code=pcSplitCode(String(it.code).replace(/[–—]/g,'-').toUpperCase());
       const ft=+it.force||0;
+      /* 推送时间优先取云端写入时间；老数据没有 ts 时回退到本次推送 at */
+      const pt=+it.ts||+data.at||Date.now();
       const ex=D.parcels.find(p=>p.code===code);
       /* 同一次推送（同一个 id）只处理一次，不重复弹 */
       if(pid&&D.pcDoneIds[pid]){
@@ -746,13 +748,16 @@ async function pullParcels(silent){
       if(ex){
         /* 新推送（新 id）：就算妈妈已取走过，也重新亮出来——孩子明确又推了一次 */
         if(ex.taken||ft>(D.pcRevive[code]||0)){
-          ex.taken=0;delete ex.takenAt;ex.revivedAt=ft||Date.now();if(ft)D.pcRevive[code]=ft;
+          ex.taken=0;delete ex.takenAt;ex.ts=pt;ex.revivedAt=ft||Date.now();if(ft)D.pcRevive[code]=ft;
           n++;save();
+        }else{
+          /* 同一个码再次推送：不新增条目，但显示最新的推送时间 */
+          ex.ts=pt;save();
         }
       }else{
         /* 全新码：直接入库（哪怕以前被周清理删过、进了回收名单——新推送就该收到） */
         D.parcels.push({id:String(it.id||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5))),
-          code:code,site:it.site||'',note:it.note||'',ts:it.ts||data.at||Date.now(),taken:0});
+          code:code,site:it.site||'',note:it.note||'',ts:pt,taken:0});
         if(ft)D.pcRevive[code]=ft;
         n++;save();
       }
@@ -779,10 +784,12 @@ function saveGist(){D.sync.gist=$id('syGist').value.trim();save();renderSet();to
 function dayTag(ts){const d=new Date(ts),t=new Date();
   const same=d.toDateString()===t.toDateString();
   return same?'今天':(d.getMonth()+1)+'月'+d.getDate()+'日'}
+/* 快递卡片明确写出「几月几日 几点几分 推送」 */
+function pushStamp(ts){return hmStr(ts||Date.now())+' 推送'}
 function pcRow(p){
   const meta=[p.site,p.note].filter(Boolean).join(' · ');
   return '<div class="pc" onclick="takePc(\''+p.id+'\')"><div class="pc-body"><div class="pc-code">'+esc(p.code)+'</div>'+
-    '<div class="pc-meta">'+esc(meta||' ')+(meta?' · ':'')+dayTag(p.ts)+'</div></div>'+
+    '<div class="pc-meta">'+esc(meta||' ')+(meta?' · ':'')+pushStamp(p.ts)+'</div></div>'+
     '<div class="pc-tap">👆 点一下<br>就取到啦</div></div>';
 }
 function takePc(id){const p=D.parcels.find(x=>x.id===id);if(!p)return;
@@ -794,7 +801,7 @@ function toggleDone(){_doneOpen=!_doneOpen;renderToday()}
 function doneRow(p){
   return '<div class="pc" style="opacity:.6;background:transparent;border:1.5px dashed var(--line)"><div class="pc-body">'+
     '<div class="pc-code" style="font-size:1.05rem;text-decoration:line-through">'+esc(p.code)+'</div>'+
-    '<div class="pc-meta">'+dayTag(p.ts)+(p.takenAt?' · '+hmStr(p.takenAt).split(' ').pop()+' 取走':'')+'</div></div>'+
+    '<div class="pc-meta">'+pushStamp(p.ts)+(p.takenAt?' · '+hmStr(p.takenAt).split(' ').pop()+' 取走':'')+'</div></div>'+
     '<button class="btn ghost" style="width:auto;flex:0 0 auto;padding:6px 12px;font-size:.82rem" onclick="event.stopPropagation();unTakePc(\''+p.id+'\')">↩ 放回去</button></div>';
 }
 function renderToday(){
