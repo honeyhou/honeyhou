@@ -337,8 +337,7 @@ textarea.inp{resize:none;line-height:1.5}
         <div class="wxline" id="dkWx" onclick="go('settings')" style="cursor:pointer">🌤️ 天气加载中…</div>
       </div>
       <div class="card">
-        <div class="sec-title">💬 拒绝鸡汤 <span class="en">每天自动换一条</span>
-          <button class="mini-btn" onclick="copyQuote()">📋 复制</button></div>
+        <div class="sec-title">💬 拒绝鸡汤 <span class="en">每天自动换一条</span></div>
         <div class="quote-t" id="qT"></div>
         <div class="quote-e" id="qE"></div>
       </div>
@@ -368,6 +367,7 @@ textarea.inp{resize:none;line-height:1.5}
           <button class="tab" data-k="month" onclick="tdTab('month')">本月</button>
         </div>
         <div id="tdList"></div>
+        <p class="hint" style="margin-top:6px">点待办内容可修改（文字 / 日期 / 优先级 / 循环）</p>
         <div id="tdFuture"></div>
       </div>
       <div class="card">
@@ -9508,23 +9508,6 @@ function tickClock(){
   const n=new Date(),el=$id('dkClock');
   if(el)el.textContent=pad(n.getHours())+':'+pad(n.getMinutes())+':'+pad(n.getSeconds());
 }
-function copyQuote(){
-  const q=todayQuote();
-  const txt=q[0]+(q[1]?'\n'+q[1]:'');
-  const done=()=>{
-    const s=D.sync||{};
-    if(s.gist&&s.token){
-      pushQuoteCloud(q[0],q[1]||'').then(ok=>{
-        alert(ok?'语录已复制 ✅ 已推送到云端 ☁️ 对方的哈哈杜会自动更新（他打开 App 或最长等 1 分钟就能看到）':'语录已复制 ✅（云端推送没成功，检查一下设置里的 Gist ID / Token）');
-      });
-    }else{
-      alert('语录已复制！✅ 打开哈哈杜的「拒绝鸡汤」卡，粘贴后点「📌 保存语录」\n\n（想免粘贴全自动同步？去 设置 → ☁️ 语录云同步 配置一次就好）');
-    }
-  };
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
-  }else fallbackCopy(txt,done);
-}
 function pushQuoteCloud(t,en){
   const s=D.sync;
   return fetch('https://api.github.com/gists/'+s.gist,{
@@ -9921,15 +9904,7 @@ async function pushMamaParcels(){
     else alert('推送失败（'+r.status+'），检查网络或 Token 是否过期');
   }catch(e){alert('推送失败：网络问题，稍后再试')}
 }
-function fallbackCopy(txt,done){
-  const ta=document.createElement('textarea');ta.value=txt;
-  ta.style.position='fixed';ta.style.opacity='0';
-  document.body.appendChild(ta);ta.select();
-  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
-  document.body.removeChild(ta);
-  if(ok)done();else alert('复制没成功，请长按语录手动拷贝');
-}
-/* 语录已改为纯自动每日轮换，旧的手动固定功能已移除（避免永久不变） */
+/* 语录已改为纯自动每日轮换，旧的手动固定/复制功能已移除（避免永久不变） */
 
 /* ---------- 待办 ---------- */
 function addTodo(){
@@ -9972,15 +9947,15 @@ function renderTodo(){
     const ds=x._d||t;
     return `<div class="li ${x._done?'done':''}">
       <input type="checkbox" ${x._done?'checked':''} onchange="tgTodo('${x.id}','${ds}')">
-      <div class="li-main"><div class="li-t">${esc(x.text)}${x.repeat?' <span class="tag pri-m">🔁 每天</span>':''}</div>
+      <div class="li-main" style="cursor:pointer" title="点这里修改" onclick="editTodo('${x.id}')"><div class="li-t">${esc(x.text)}${x.repeat?' <span class="tag pri-m">🔁 每天</span>':''}</div>
         <div class="li-sub">${ds} <span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div>
-      ${x.repeat?'<button class="mini-btn" onclick="stopRepeat(\''+x.id+'\',\''+ds+'\')" title="这天起不再循环">⏹</button>':`<button class="mini-btn" onclick="editTodoDate('${x.id}')">📅</button>`}
+      ${x.repeat?'<button class="mini-btn" onclick="stopRepeat(\''+x.id+'\',\''+ds+'\')" title="这天起不再循环">⏹</button>':''}
       <button class="del" onclick="delTodo('${x.id}')">✕</button></div>`;
   }).join(''):'<p class="empty">这个范围里还没有任务，添加一个吧～</p>';
   /* 未来待办：已添加但还没到时间的（date>今天 且未完成），集中显示在最下面，带日期+内容 */
   const future=D.todos.filter(x=>!x.repeat&&x.date>t&&!x.done).sort((a,b)=>a.date.localeCompare(b.date));
   $id('tdFuture').innerHTML=future.length?'<div class="td-future"><div class="td-future-t">🗓️ 还没到时间（'+future.length+'）</div>'+
-    future.map(x=>`<div class="li"><div class="li-main"><div class="li-t">${esc(x.text)}</div><div class="li-sub">${x.date} <span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div></div>`).join('')+'</div>':'';
+    future.map(x=>`<div class="li"><div class="li-main" style="cursor:pointer" title="点这里修改" onclick="editTodo('${x.id}')"><div class="li-t">${esc(x.text)}</div><div class="li-sub">${x.date} <span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div></div>`).join('')+'</div>':'';
 }
 /* ds 指定完成哪天（循环任务按天记）；不传则今天 */
 function tgTodo(id,ds){
@@ -10028,18 +10003,29 @@ function dayTasks(key){
     <div class="m-btns"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`);
 }
 function delTodo(id){D.todos=D.todos.filter(o=>o.id!==id);save();renderTodo()}
-function editTodoDate(id){
-  const x=D.todos.find(o=>o.id===id);
-  showModal(`<h3>📅 修改完成时间</h3>
-    <div class="li"><div class="li-main"><div class="li-t">${esc(x.text)}</div>
-    <div class="li-sub">当前：${x.date} <span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div></div>
-    <input class="inp" type="date" id="tdNewDate" value="${x.date}" style="margin-top:8px">
-    <div class="m-btns"><button class="btn" onclick="saveTodoDate('${x.id}')">保存</button>
+/* 点已添加的待办 → 打开编辑：改内容 / 日期 / 优先级 / 循环开关 */
+function editTodo(id){
+  const x=D.todos.find(o=>o.id===id);if(!x)return;
+  showModal(`<h3>✏️ 修改待办</h3>
+    <textarea class="inp" id="edText" rows="2" style="margin-top:6px">${esc(x.text)}</textarea>
+    <div class="form-row2" style="margin-top:8px">
+      <input class="inp" type="date" id="edDate" value="${x.date}">
+      <select class="inp" id="edPri">${['高','中','低'].map(p=>`<option value="${p}"${p===x.pri?' selected':''}>${p}优先级</option>`).join('')}</select>
+    </div>
+    <div class="li" style="margin-top:8px"><input type="checkbox" id="edRepeat" ${x.repeat?'checked':''} onchange="document.getElementById('edPri').disabled=false">
+      <div class="li-main"><div class="li-t">🔁 每天循环</div><div class="li-sub">勾上后从起始日期起每天都出现</div></div></div>
+    <div class="m-btns"><button class="btn" onclick="saveTodoEdit('${x.id}')">保存</button>
     <button class="btn ghost" onclick="closeModal()">取消</button></div>`);
 }
-function saveTodoDate(id){
-  const v=$id('tdNewDate').value;if(!v)return alert('选个日期哦');
-  const x=D.todos.find(o=>o.id===id);x.date=v;save();closeModal();renderTodo();
+function saveTodoEdit(id){
+  const t=$id('edText').value.trim();if(!t)return alert('写点内容再保存呀～');
+  const d=$id('edDate').value;if(!d)return alert('选个日期哦');
+  const x=D.todos.find(o=>o.id===id);if(!x)return;
+  x.text=t;x.date=d;x.pri=$id('edPri').value;
+  const rep=$id('edRepeat').checked;
+  if(rep&&!x.repeat){x.repeat=true;x.doneDates=[];x.done=false}
+  if(!rep&&x.repeat){x.repeat=false;delete x.doneDates;x.done=false}
+  save();closeModal();renderTodo();
 }
 
 /* ---------- 来财 ---------- */
