@@ -628,10 +628,13 @@ const HL_2026={
   law:['0101','0102','0103','0215','0216','0217','0218','0219','0220','0221','0222','0223','0404','0405','0406','0501','0502','0503','0504','0505','0619','0620','0621','0925','0926','0927','1001','1002','1003','1004','1005','1006','1007'],
   off:['0110','0111','0213','0214','0307','0308','0418','0419','0516','0517','0606','0607','0704','0705','0801','0802','0905','0906','1017','1018','1107','1108','1205','1206']
 };
-/* 2027 假期标注（与 HONEY呦 完全一致）：law=粉「法定」，work=黄「班」调休上班，其余周末=蓝字「双休」 */
+/* 2027 假期标注（严格按官方放假安排原图，与 HONEY呦 完全一致）：
+   law=粉「法定」，work=黄「班」，off=图上标「双/休」的灰格双休（成对周六日）。
+   春节/国庆长假覆盖的周末不再算双休，不能用「所有周六周日」自动判断。 */
 const HL_2027={
-  law:['0101','0102','0103','0207','0208','0209','0210','0211','0212','0213','0404','0405','0406','0501','0502','0503','0504','0505','0609','0610','0611','0915','0916','0917','1001','1002','1003','1004','1005','1006','1007'],
-  work:['0110','0206','0227','0508','0612','0912','0926','1009']
+  law:['0101','0102','0103','0205','0206','0207','0208','0209','0210','0211','0212','0213','0404','0405','0501','0502','0503','0504','0505','0506','0609','0915','1001','1002','1003','1004','1005','1006','1007'],
+  work:['0214','0925','1009'],
+  off:['0116','0117','0130','0131','0227','0228','0313','0314','0327','0328','0417','0418','0515','0516','0529','0530','0612','0613','0626','0627','0710','0711','0724','0725','0807','0808','0821','0822','0904','0905','0918','0919','1016','1017','1030','1031','1113','1114','1127','1128','1211','1212','1225','1226']
 };
 function hlTag(y,m,d){
   const k=String(m).padStart(2,'0')+String(d).padStart(2,'0');
@@ -639,8 +642,7 @@ function hlTag(y,m,d){
   if(y===2027){
     if(HL_2027.law.indexOf(k)>-1)return 'law';
     if(HL_2027.work.indexOf(k)>-1)return 'work';
-    const wd=new Date(y,m-1,d).getDay();
-    if(wd===0||wd===6)return 'off';
+    if(HL_2027.off.indexOf(k)>-1)return 'off';
     return null;
   }
   return null;
@@ -821,9 +823,8 @@ const FUNNY_QUOTES=[
  ['我摆烂，但摆得很有规划。','I slack — but with a very well-organised plan.'],
  ['干饭不积极，思想有问题。','Not eating enthusiastically? That\'s an ideology problem.'],
  ['今天也是元气满满地假装元气满满。','Another day of energetically pretending to be energetic.'],
- ['我画地为牢啊，工位。','I drew a circle on the floor — and stayed in it.'],
- ['不想上班这件事，厉娜。','Not wanting to work today, Li Na.'],
- ['能被生活打倒，但不能被早八打倒。','Life can knock me down — but not the 8 a.m. class.']
+ ['我画地为牢啊，工位。','I drew a circle on the floor — and stayed in it, Li Na.'],
+ ['不想上班这件事，厉娜。','Not wanting to work today, Li Na.']
 ];
 function dailyQuote(ds){
   const now=ds?new Date(ds.replace(/-/g,'/')):new Date();
@@ -952,7 +953,7 @@ function renderHome(){
     const dt=new Date(q.at);
     $id('hmQuoteHint').innerHTML='☁️ 今天同步自 HONEY呦 · '+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+pad(dt.getHours())+':'+pad(dt.getMinutes())+' · 明天自动换成本地每日语录';
   }else{
-    $id('hmQuoteHint').innerHTML='🎭 今日语录（每天自动更新，不用打开 HONEY呦）';
+    $id('hmQuoteHint').innerHTML='🔄 今日语录自动同步 HONEY哟';
   }
   const t=todayStr();
   const dues=D.projects.filter(p=>p.due&&p.status!=='已结清'&&p.status!=='已交付').map(p=>({p,d:daysLeft(p.due)})).sort((a,b)=>a.d-b.d);
