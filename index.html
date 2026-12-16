@@ -109,6 +109,9 @@ textarea.inp{resize:none;line-height:1.5}
 .li-main{flex:1;min-width:0}
 .li-t{font-weight:bold;font-size:13.5px}
 .li-sub{font-size:10.5px;color:var(--muted);margin-top:2px}
+/* 纪念台账单行横向铺开，不换行（下方留白足够） */
+.li.anni{flex-wrap:wrap}
+.li.anni .anni-sub{flex:1 1 100%;min-width:0;white-space:normal;overflow:visible;word-break:break-all;order:5;margin-top:4px}
 .li.done .li-t{text-decoration:line-through;opacity:.5}
 .li input[type=checkbox]{width:19px;height:19px;accent-color:var(--accent);flex:none;cursor:pointer}
 .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:4px}
@@ -152,6 +155,14 @@ textarea.inp{resize:none;line-height:1.5}
 .hl-off{display:block;font-size:9px;color:#1e6bb8;font-weight:bold;line-height:1.3}
 .tag.hl-tag-law{background:transparent;color:#2e8b57;border:1px solid #2e8b57}
 .tag.hl-tag-off{background:transparent;color:#1e6bb8;border:1px solid #1e6bb8}
+/* 2027 放假安排配色：粉底法定 / 浅灰底蓝字双休 / 黄底班 */
+.hl-law27,.hl-off27,.hl-work{display:block;font-size:9px;font-weight:bold;line-height:1.3;border-radius:5px;margin:1px 3px 0;padding:1px 0}
+.hl-law27{background:#F9D5DE;color:#B1274B}
+.hl-off27{background:#E3E6E9;color:#1e6bb8}
+.hl-work{background:#FFE04B;color:#7A5C00}
+.tag.hl-tag-law27{background:#F9D5DE;color:#B1274B;border:1px solid #EBC0CC}
+.tag.hl-tag-off27{background:#E3E6E9;color:#1e6bb8;border:1px solid #D3D8DD}
+.tag.hl-tag-work{background:#FFE04B;color:#7A5C00;border:1px solid #E8CD2F}
 .dot-g{display:block;width:8px;height:8px;background:#3e9e5c;border-radius:50%;margin:2px auto 0}
 .an-icos{display:block;font-size:10px;line-height:1.2;margin-top:1px;letter-spacing:1px}
 .m-ok{color:#3e9e5c;font-weight:bold}
@@ -256,6 +267,8 @@ textarea.inp{resize:none;line-height:1.5}
 .wx-city{color:var(--text);font-weight:800}
 /* 雨雪提示横幅（酒窝妈妈同款，配色随主题） */
 .wx-tipbox{display:block;background:#FCE7EF;color:#C2186B;border-radius:12px;padding:5px 10px;font-weight:700;line-height:1.5;font-size:.73rem}
+/* 明日天气：与今天不同时才显示，橙色着重 + 上分隔线 */
+.wx-tmr{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);color:#D2691E;font-weight:700;font-size:.75rem}
 
 /* ===== 版本3 · 墨绿丝绒 ===== */
 :root{
@@ -369,6 +382,9 @@ textarea.inp{resize:none;line-height:1.5}
             <option value="中" selected>⭐ 中</option>
             <option value="低">🍀 低</option>
           </select>
+        </div>
+        <div class="form-row">
+          <label class="inp cycle-lb"><input type="checkbox" id="tdRepeat">🔁 循环任务（每天自动出现，直到完成当天为止）</label>
         </div>
         <button class="btn" onclick="addTodo()">添加任务</button>
       </div>
@@ -9233,8 +9249,8 @@ textarea.inp{resize:none;line-height:1.5}
 <script>
 /* ============ Honey 工作台 App 逻辑 ============ */
 const STORE='honeyAppData_v1';
-const APP_VER='v2.43';
-const APP_VER_DATE='2026-11-21';
+const APP_VER='v2.44';
+const APP_VER_DATE='2026-12-16';
 const MENUS=[
  ['desktop','🏠','桌面','Desktop'],['lucky','📅','日历','Luck day'],
  ['anni','💗','纪念','Anniversary'],['todo','✅','待办','To-do list'],
@@ -9453,7 +9469,7 @@ function renderDesktop(){
   // 今日概览
   /* 想吃：全部「想吃」都算（不限于今天添加的），吃一个涨一个：0/2 → 1/2 */
   const ymDone=D.yummy.filter(x=>x.eaten).length,ymAll=D.yummy.length;
-  const vis=D.supps.filter(s=>s.daily||s.once===t);
+  const vis=D.supps.filter(s=>suppActiveOn(s,t));
   const fuDn=vis.filter(s=>s.days.includes(t)).length;
   const ov=[
     ['✅ 待办',tdDone,tds.length,'todo'],
@@ -9545,6 +9561,7 @@ async function loadWeather(force){
 function segName(h){return h<6?'凌晨':h<9?'早上':h<12?'上午':h<13?'中午':h<17?'下午':h<19?'傍晚':'晚上'}
 function renderWxLine(){
   const j=wxJ;if(!j||!D.city)return;const cur=j.current||{};const dl=j.daily;
+  const cMax=Math.round(dl.temperature_2m_max[0]),cMin=Math.round(dl.temperature_2m_min[0]);
   const today=todayStr(),T=j.hourly.time,P=j.hourly.precipitation,C=j.hourly.weather_code;
   let segs=[],curSeg=null;
   for(let i=0;i<T.length;i++){
@@ -9561,8 +9578,22 @@ function renderWxLine(){
     const heavy=segs.some(s=>s.mm>=2),snowAny=segs.some(s=>s.snow);
     tip='⚠️ '+parts.join('，')+(heavy?'（雨不小）':'')+(snowAny?'，路滑慢行 🙅‍♀️':'，带伞 ☂️');
   }else tip='✅ 白天没雨没雪';
-  $id('dkWx').innerHTML='<span class="wx-city">'+esc(D.city.name)+'</span> · <b style="color:var(--muted)">'+wIco(cur.weather_code)+' '+wName(cur.weather_code)+' '+Math.round(cur.temperature_2m)+'°</b> <span style="white-space:nowrap">最高'+Math.round(dl.temperature_2m_max[0])+'° 最低'+Math.round(dl.temperature_2m_min[0])+'°</span> <span style="white-space:nowrap">降雨可能 '+dl.precipitation_probability_max[0]+'%</span>'+
-    (segs.length?'<div style="margin-top:5px"><span class="wx-tipbox">'+tip+'</span></div>':'<div style="margin-top:3px"><span>'+tip+'</span></div>');
+  /* 明日天气：与今天不同（天气状况或最高/最低温）才显示，完全相同则不占位置 */
+  let tomorrowHtml='';
+  if(dl&&dl.time&&dl.time.length>1&&dl.weather_code&&dl.weather_code.length>1){
+    const tMax=Math.round(dl.temperature_2m_max[1]),tMin=Math.round(dl.temperature_2m_min[1]);
+    const wSame=dl.weather_code[1]===dl.weather_code[0];
+    const tSame=tMax===cMax&&tMin===cMin;
+    if(!(wSame&&tSame)){
+      /* 温差描述：对比最高温，向上/向下/持平 */
+      let diff='';
+      if(tMax<cMax-1)diff=' · 比今天凉 '+(cMax-tMax)+'°';
+      else if(tMax>cMax+1)diff=' · 比今天暖 '+(tMax-cMax)+'°';
+      tomorrowHtml='<div class="wx-tmr">🌅 明日 '+wIco(dl.weather_code[1])+' '+wName(dl.weather_code[1])+' '+tMin+'~'+tMax+'°'+diff+'</div>';
+    }
+  }
+  $id('dkWx').innerHTML='<span class="wx-city">'+esc(D.city.name)+'</span> · <b style="color:var(--muted)">'+wIco(cur.weather_code)+' '+wName(cur.weather_code)+' '+Math.round(cur.temperature_2m)+'°</b> <span style="white-space:nowrap">最高'+cMax+'° 最低'+cMin+'°</span> <span style="white-space:nowrap">降雨可能 '+dl.precipitation_probability_max[0]+'%</span>'+
+    (segs.length?'<div style="margin-top:5px"><span class="wx-tipbox">'+tip+'</span></div>':'<div style="margin-top:3px"><span>'+tip+'</span></div>')+tomorrowHtml;
 }
 function fetchTO(url,ms){return Promise.race([fetch(url),new Promise((_,rej)=>setTimeout(()=>rej(new Error('超时')),ms))])}
 async function useGeo(){
@@ -9714,6 +9745,7 @@ function renderPcPushed(){
       <b style="font-size:13px">${esc(d.code)}</b>
       <span style="margin-left:auto;font-size:11px;color:var(--muted)">${hmStr(d.at)} 推送</span>
       <button class="mini-btn" onclick="pcRepush('${d.id}')" title="妈妈没收到？点这个重新推一次">↻ 重推</button>
+      <button class="mini-btn" onclick="pcUndo('${d.id}')" title="推送错了？撤回后回到待推送列表可重新编辑">↩ 撤回</button>
       ${d.site||d.note?'<span style="width:100%;font-size:11px;color:var(--muted)">'+esc(d.site||'')+(d.site&&d.note?' · ':'')+esc(d.note||'')+'</span>':''}
     </div>`).join('')+(arr.length>30?'<p class="hint">只显示最近 30 条，更早的自动清理</p>':'')
     :'<p class="hint" style="margin-top:10px">还没有推送过。推过的快递会在这里留底（带推送时间），前一天推的也能看到。</p>';
@@ -9747,6 +9779,33 @@ async function pcRepush(id){
       alert('重新推送成功 📦 妈妈那边几分钟内会重新收到 '+it.code);
     }else alert('重推失败（'+r.status+'），检查网络或 Token 是否过期');
   }catch(e){alert('重推失败：网络问题，稍后再试')}
+}
+/* 撤回推送：云端删掉这条码（保留其它），本地移除留底，码回到待推送列表可改了再推 */
+async function pcUndo(id){
+  const s=D.sync;
+  if(!s.gist||!s.token)return alert('先去「设置」配好云同步（Gist 和 Token）');
+  const it=(D.pcPushed||[]).find(x=>x.id===id);if(!it)return;
+  if(!confirm('撤回「'+it.code+'」？\n\n云端会移除这条、回到待推送列表，改好后可以重新推。\n注意：妈妈如果已经取走过，历史记录不会自动删除。'))return;
+  try{
+    const gh={Authorization:'Bearer '+s.token,Accept:'application/vnd.github+json'};
+    let items=[];
+    try{
+      const r0=await fetch('https://api.github.com/gists/'+s.gist,{headers:gh});
+      if(r0.ok){const j0=await r0.json();const f0=j0.files&&j0.files['jiuwo-sync.json'];
+        if(f0&&f0.content){const d0=JSON.parse(f0.content);items=(d0.items||[]).filter(x=>x&&x.code)}}
+    }catch(e){}
+    items=items.filter(x=>String(x.code).replace(/[–—]/g,'-').toUpperCase()!==it.code);
+    const r=await fetch('https://api.github.com/gists/'+s.gist,{
+      method:'PATCH',headers:{...gh,'Content-Type':'application/json'},
+      body:JSON.stringify({files:{'jiuwo-sync.json':{content:JSON.stringify({at:Date.now(),items:items})}}})
+    });
+    if(!r.ok)return alert('撤回失败（'+r.status+'），检查网络或 Token');
+    D.pcPushed=(D.pcPushed||[]).filter(x=>x.id!==id);
+    delete D.pcSeen[it.code];
+    if(!pcDrafts.some(d=>d.code===it.code))pcDrafts.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),code:it.code,site:it.site||'',note:it.note||''});
+    save();renderParcel();
+    alert('已撤回 ↩ 「'+it.code+'」回到待推送列表，改好后点「推送给妈妈」即可');
+  }catch(e){alert('撤回失败：网络问题，稍后再试')}
 }
 function renderPcDrafts(){
   $id('pcDrafts').innerHTML=pcDrafts.length?'<div class="sec-title" style="margin-top:14px">📋 待推送 '+pcDrafts.length+' 条</div>'+pcDrafts.map((d,i)=>
@@ -9885,34 +9944,63 @@ function restoreQuote(){
 /* ---------- 待办 ---------- */
 function addTodo(){
   const v=$id('tdText').value.trim(); if(!v)return alert('先写点什么吧～');
-  D.todos.unshift({id:uid(),text:v,date:$id('tdDate').value||todayStr(),pri:$id('tdPri').value,done:false});
-  save();$id('tdText').value='';renderTodo();
+  const rep=$id('tdRepeat').checked;
+  D.todos.unshift({id:uid(),text:v,date:$id('tdDate').value||todayStr(),pri:$id('tdPri').value,done:false,repeat:rep,doneDates:[]});
+  save();$id('tdText').value='';$id('tdRepeat').checked=false;renderTodo();
+}
+/* 循环任务：从起始日期起每天都自动出现；完成状态按天记在 doneDates，互不串台 */
+function tdDone(x,ds){return x.repeat?(x.doneDates||[]).includes(ds):(x.date===ds&&x.done)}
+/* 取某一天应显示的任务（含当天自动生成的循环任务） */
+function todosOn(ds){
+  return D.todos.filter(x=>!x.repeat?x.date===ds:x.date<=ds).map(x=>({...x,_done:tdDone(x,ds)}));
 }
 function tdTab(k){tdTabK=k;document.querySelectorAll('#tdTabs .tab').forEach(el=>el.classList.toggle('active',el.dataset.k===k));renderTodo()}
 function renderTodo(){
   const t=todayStr();
-  const tds=D.todos.filter(x=>x.date===t);
-  const dn=tds.filter(x=>x.done).length;
+  const tds=todosOn(t);
+  const dn=tds.filter(x=>x._done).length;
   const p=tds.length?Math.round(dn/tds.length*100):0;
   $id('tdBar').style.width=p+'%';$id('tdBarTxt').textContent='今日完成 '+dn+'/'+tds.length+'（'+p+'%）';
   renderTdMCal();
   let list;
-  if(tdTabK==='day')list=D.todos.filter(x=>x.date===t);
+  if(tdTabK==='day')list=todosOn(t);
   else if(tdTabK==='week'){
     const a=mondayOf(new Date()),b=new Date(a);b.setDate(b.getDate()+6);
-    list=D.todos.filter(x=>x.date>=fmt(a)&&x.date<=fmt(b));
-  }else list=D.todos.filter(x=>x.date.slice(0,7)===ym);
-  list=[...list].sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
-  $id('tdList').innerHTML=list.length?list.map(x=>
-    `<div class="li ${x.done?'done':''}">
-      <input type="checkbox" ${x.done?'checked':''} onchange="tgTodo('${x.id}')">
-      <div class="li-main"><div class="li-t">${esc(x.text)}</div>
-        <div class="li-sub">${x.date} <span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div>
-      <button class="mini-btn" onclick="editTodoDate('${x.id}')">📅</button>
-      <button class="del" onclick="delTodo('${x.id}')">✕</button></div>`).join('')
-    :'<p class="empty">这个范围里还没有任务，添加一个吧～</p>';
+    const seen={};list=[];
+    for(let d=new Date(a);d<=b;d.setDate(d.getDate()+1))todosOn(fmt(d)).forEach(x=>{if(!seen[x.id+'|'+fmt(d)]){seen[x.id+'|'+fmt(d)]=1;list.push({...x,_d:fmt(d)})}});
+  }else{
+    const seen={};list=[];
+    for(let d=1;d<=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();d++){
+      const ds=new Date().getFullYear()+'-'+pad(new Date().getMonth()+1)+'-'+pad(d);
+      todosOn(ds).forEach(x=>{if(!seen[x.id+'|'+ds]){seen[x.id+'|'+ds]=1;list.push({...x,_d:ds})}});
+    }
+  }
+  list=list.sort((a,b)=>(a._done-b._done)||(a._d||a.date).localeCompare(b._d||b.date));
+  $id('tdList').innerHTML=list.length?list.map(x=>{
+    const ds=x._d||t;
+    return `<div class="li ${x._done?'done':''}">
+      <input type="checkbox" ${x._done?'checked':''} onchange="tgTodo('${x.id}','${ds}')">
+      <div class="li-main"><div class="li-t">${esc(x.text)}${x.repeat?' <span class="tag pri-m">🔁 每天</span>':''}</div>
+        <div class="li-sub">${ds} <span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div>
+      ${x.repeat?'<button class="mini-btn" onclick="stopRepeat(\''+x.id+'\',\''+ds+'\')" title="这天起不再循环">⏹</button>':`<button class="mini-btn" onclick="editTodoDate('${x.id}')">📅</button>`}
+      <button class="del" onclick="delTodo('${x.id}')">✕</button></div>`;
+  }).join(''):'<p class="empty">这个范围里还没有任务，添加一个吧～</p>';
 }
-function tgTodo(id){const x=D.todos.find(o=>o.id===id);x.done=!x.done;save();renderTodo()}
+/* ds 指定完成哪天（循环任务按天记）；不传则今天 */
+function tgTodo(id,ds){
+  const x=D.todos.find(o=>o.id===id);if(!x)return;
+  ds=ds||todayStr();
+  if(x.repeat){x.doneDates=x.doneDates||[];const i=x.doneDates.indexOf(ds);if(i>=0)x.doneDates.splice(i,1);else x.doneDates.push(ds)}
+  else x.done=!x.done;
+  save();renderTodo();
+}
+/* 循环任务：从某天起停止循环（保留历史记录） */
+function stopRepeat(id,ds){
+  const x=D.todos.find(o=>o.id===id);if(!x)return;
+  if(!confirm('从 '+ds+' 起不再循环「'+x.text+'」？之前的记录保留。'))return;
+  x.repeat=false;x.date=ds;x.done=(x.doneDates||[]).includes(ds);delete x.doneDates;
+  save();renderTodo();
+}
 function renderTdMCal(){
   const now=new Date(),y=now.getFullYear(),m=now.getMonth();
   const first=new Date(y,m,1),ofs=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
@@ -9920,7 +10008,7 @@ function renderTdMCal(){
   for(let i=0;i<ofs;i++)html+='<div class="cal-cell empty"></div>';
   for(let d=1;d<=days;d++){
     const key=y+'-'+pad(m+1)+'-'+pad(d);
-    const tds=D.todos.filter(x=>x.date===key),dn=tds.filter(x=>x.done).length;
+    const tds=todosOn(key),dn=tds.filter(x=>x._done).length;
     let txt='',cls='';
     if(tds.length){txt=dn+'/'+tds.length;cls=dn===tds.length?'m-ok':'m-part'}
     html+=`<div class="cal-cell ${key===todayStr()?'today':''}" onclick="dayTasks('${key}')"><b>${d}</b>${txt?`<span class="cal-lunar ${cls}">${txt}</span>`:''}</div>`;
@@ -9928,10 +10016,10 @@ function renderTdMCal(){
   $id('tdMCal').innerHTML=html;
 }
 function dayTasks(key){
-  const tds=D.todos.filter(x=>x.date===key).sort((a,b)=>a.done-b.done);
+  const tds=todosOn(key).sort((a,b)=>a._done-b._done);
   showModal(`<h3>✅ ${key} 的任务</h3>${tds.length?tds.map(x=>
-    `<div class="li ${x.done?'done':''}"><input type="checkbox" ${x.done?'checked':''} onchange="tgTodo('${x.id}');dayTasks('${key}')">
-     <div class="li-main"><div class="li-t">${esc(x.text)}</div><div class="li-sub"><span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div></div>`).join('')
+    `<div class="li ${x._done?'done':''}"><input type="checkbox" ${x._done?'checked':''} onchange="tgTodo('${x.id}','${key}');dayTasks('${key}')">
+     <div class="li-main"><div class="li-t">${esc(x.text)}${x.repeat?' <span class="tag pri-m">🔁</span>':''}</div><div class="li-sub"><span class="tag ${PRI_C[x.pri]}">${x.pri}</span></div></div></div>`).join('')
     :'<p class="empty">当天没有任务</p>'}
     <div class="m-btns"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`);
 }
@@ -10152,7 +10240,7 @@ function delMood(key){delete D.moods[key];save();closeModal();renderMood()}
 /* ---------- 营养充电 ---------- */
 function renderFuel(){
   const t=todayStr();
-  const vis=D.supps.filter(s=>s.daily||s.once===t);
+  const vis=D.supps.filter(s=>suppActiveOn(s,t));
   const dn=vis.filter(s=>s.days.includes(t)).length;
   $id('fuCnt').textContent=dn+'/'+vis.length;
   $id('fuBar').style.width=(vis.length?Math.round(dn/vis.length*100):0)+'%';
@@ -10166,7 +10254,13 @@ function renderFuel(){
   }).join(''):'<p class="empty">清单是空的，添加今日必吃补剂吧～</p>';
   renderFuelMonth();
 }
-function tgDaily(id){const s=D.supps.find(o=>o.id===id);s.daily=!s.daily;if(!s.daily)s.once=todayStr();save();renderFuel()}
+function tgDaily(id){
+  const s=D.supps.find(o=>o.id===id);if(!s.since)s.since=s.once||todayStr();/* 记住创建日，切来切去都不改变历史分母 */
+  s.daily=!s.daily;
+  if(!s.daily)s.once=todayStr(); /* 改成单次：只在今天生效 */
+  else s.once=s.since;          /* 改回每天：once 归位到创建日，since 仍是创建日 */
+  save();renderFuel();
+}
 /* ---------- 营养月度打卡 ---------- */
 let fuY=null,fuM=null;
 function renderFuelMonth(){
@@ -10179,27 +10273,48 @@ function renderFuelMonth(){
   for(let i=0;i<startW;i++)html+='<span class="fu-day blank"></span>';
   for(let d=1;d<=days;d++){
     const ds=fuY+'-'+pad(fuM+1)+'-'+pad(d);
-    const active=D.supps.filter(s=>s.daily||s.once===ds);
+    const active=D.supps.filter(s=>suppActiveOn(s,ds));
     const taken=active.filter(s=>s.days.includes(ds)).length;
     const future=ds>todayS;
     /* 本月打卡按天算：当天吃过（哪怕只吃1样）就算1天，分母=当月总天数 */
     if(taken>0)ateD++;
     const cls=!active.length?'none':(taken>=active.length?'full':(taken?'part':'miss'));
-    html+=`<span class="fu-day ${cls}${ds===todayS?' today':''}${future?' future':''}"><b>${d}</b>${active.length?`<i>${taken}/${active.length}</i>`:''}</span>`;
+    html+=`<span class="fu-day ${cls}${ds===todayS?' today':''}${future?' future':''}" ${active.length?`onclick="fuelDayEdit('${ds}')" style="cursor:pointer"`:''} title="${active.length?'点这里补记/修改这天的打卡':'这天没有需要吃的'}"><b>${d}</b>${active.length?`<i>${taken}/${active.length}</i>`:''}</span>`;
   }
   $id('fuMonth').innerHTML=html;
   $id('fuMonthTitle').textContent=fuY+'年'+(fuM+1)+'月';
   $id('fuMonthCnt').textContent='已吃 '+ateD+'/'+days+'天';
 }
 function fuShift(n){fuM+=n;if(fuM<0){fuM=11;fuY--}if(fuM>11){fuM=0;fuY++}renderFuelMonth()}
-function tgSupp(id){const s=D.supps.find(o=>o.id===id);const t=todayStr();
-  s.days=s.days.includes(t)?s.days.filter(d=>d!==t):[...s.days,t];save();renderFuel()}
+/* 历史某天的补记/修改：列出那天生效的补剂，逐项勾选（不限于今天） */
+function fuelDayEdit(ds){
+  const active=D.supps.filter(s=>suppActiveOn(s,ds));
+  if(!active.length)return alert('这天没有需要吃的补剂');
+  showModal(`<h3>🧋 ${ds} 的打卡</h3><p class="hint" style="margin:6px 0 10px">忘记勾选？点一下补记，改完自动保存。历史天数也能改。</p>`+
+    active.map(s=>{const ok=s.days.includes(ds);return `<div class="li ${ok?'done':''}" style="cursor:pointer" onclick="tgSuppOn('${s.id}','${ds}');fuelDayEdit('${ds}')">
+      <input type="checkbox" ${ok?'checked':''} onclick="event.stopPropagation();tgSuppOn('${s.id}','${ds}');fuelDayEdit('${ds}')">
+      <div class="li-main"><div class="li-t">${esc(s.name)}</div><div class="li-sub">${ok?'当天已吃 ✔':'当天没吃'}</div></div></div>`}).join('')+
+    `<div class="m-btns"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`);
+}
+/* 按指定日期切换某补剂的打卡（历史补记用） */
+function tgSuppOn(id,ds){
+  const s=D.supps.find(o=>o.id===id);if(!s)return;
+  s.days=s.days.includes(ds)?s.days.filter(d=>d!==ds):[...s.days,ds];save();renderFuel();
+}
+function tgSupp(id){tgSuppOn(id,todayStr())}
 function delSupp(id){D.supps=D.supps.filter(o=>o.id!==id);save();renderFuel()}
 function addSupp(){
   const v=$id('fuName').value.trim();if(!v)return;
   const daily=$id('fuDaily').checked;
-  D.supps.push({id:uid(),name:v,days:[],daily:daily,once:todayStr()});
+  D.supps.push({id:uid(),name:v,days:[],daily:daily,once:todayStr(),since:todayStr()});
   save();$id('fuName').value='';renderFuel();
+}
+/* 某补剂是否在 ds 这天生效：daily 从创建日 since 起生效；单次只在 once 当天。
+   since 兼容老数据（无 since 时用 once）；新增 daily 不会回溯改掉历史天的分母 */
+function suppActiveOn(s,ds){
+  const since=s.since||s.once||'0000-00-00';
+  if(s.daily)return ds>=since;
+  return s.once===ds;
 }
 
 /* ---------- 日历 ---------- */
@@ -10209,7 +10324,24 @@ const HL_2026={
   law:['0101','0102','0103','0215','0216','0217','0218','0219','0220','0221','0222','0223','0404','0405','0406','0501','0502','0503','0504','0505','0619','0620','0621','0925','0926','0927','1001','1002','1003','1004','1005','1006','1007'],
   off:['0110','0111','0213','0214','0307','0308','0418','0419','0516','0517','0606','0607','0704','0705','0801','0802','0905','0906','1017','1018','1107','1108','1205','1206']
 };
-function hlTag(y,m,d){if(y!==2026)return null;const k=pad(m)+pad(d);return HL_2026.law.indexOf(k)>-1?'law':(HL_2026.off.indexOf(k)>-1?'off':null)}
+/* 2027 假期标注（按 2027 放假安排图）：law=粉「法定」，work=黄「班」调休上班，其余周末=浅灰底蓝字「双休」（与 2026 蓝色字体一致） */
+const HL_2027={
+  law:['0101','0102','0103','0207','0208','0209','0210','0211','0212','0213','0404','0405','0406','0501','0502','0503','0504','0505','0609','0610','0611','0915','0916','0917','1001','1002','1003','1004','1005','1006','1007'],
+  work:['0110','0206','0227','0508','0612','0912','0926','1009']
+};
+function hlTag(y,m,d){
+  const k=pad(m)+pad(d);
+  if(y===2026)return HL_2026.law.indexOf(k)>-1?'law':(HL_2026.off.indexOf(k)>-1?'off':null);
+  if(y===2027){
+    if(HL_2027.law.indexOf(k)>-1)return 'law';
+    if(HL_2027.work.indexOf(k)>-1)return 'work';
+    /* 2027 所有双休日（周六日）灰色显示，法定/调休已上面的优先返回 */
+    const wd=new Date(y,m-1,d).getDay();
+    if(wd===0||wd===6)return 'off';
+    return null;
+  }
+  return null;
+}
 /* 月历上的特殊标记：绿色爱心 💚（如 2026-03-08 妇女节） */
 const GREEN_HEART={'2026-03-08':1};
 /* 24节气：当天是节气日返回名字（如「小雪」），否则空 */
@@ -10219,7 +10351,8 @@ function renderLucky(){
   const t=new Date();t.setDate(t.getDate()+lkOff);
   const L=lun(t),yis=L.getDayYi(),jis=L.getDayJi();
   const fests=festOfDay(t),jqT=jqOfDay(t),hlT=hlTag(t.getFullYear(),t.getMonth()+1,t.getDate()),westT=westOfDay(t);
-  const hlTagHtml=hlT==='law'?'<span class="tag hl-tag-law">法定</span>':hlT==='off'?'<span class="tag hl-tag-off">双休</span>':'';
+  const hc=t.getFullYear()>=2027?'27':'';
+  const hlTagHtml=hlT==='law'?`<span class="tag hl-tag-law${hc}">法定</span>`:hlT==='work'?'<span class="tag hl-tag-work">班</span>':hlT==='off'?`<span class="tag hl-tag-off${hc}">双休</span>`:'';
   $id('lkToday').innerHTML=`
     <div class="lk-nav"><button class="mini-btn" onclick="lkShift(-1)">‹ 昨天</button>
     <b>${lkOff===0?'今天':(lkOff>0?'未来':'过去')+Math.abs(lkOff)+'天'}</b>
@@ -10248,7 +10381,8 @@ function renderLucky(){
     else if(w){sub=w;subCls='cal-west'}
     else{sub=lTxt;subCls='cal-lunar'}
     const hl=hlTag(lkY,lkM+1,d);
-    const badge=hl==='law'?'<span class="hl-law">法定</span>':hl==='off'?'<span class="hl-off">双休</span>':'';
+    const hc=lkY>=2027?'27':''; /* 2026 沿用原 hl-law/hl-off 蓝色字体；2027 才用粉/浅灰/黄配色 */
+    const badge=hl==='law'?`<span class="hl-law${hc}">法定</span>`:hl==='work'?'<span class="hl-work">班</span>':hl==='off'?`<span class="hl-off${hc}">双休</span>`:'';
     const gh=GREEN_HEART[key]?'<span class="cal-heart">💚</span>':'';
     html+=`<div class="cal-cell ${key===todayStr()?'today':''}" onclick="lkDetail('${key}')">
       <b>${d}</b><span class="${subCls}">${sub}</span>${badge}${gh}</div>`;
@@ -10263,7 +10397,7 @@ function lkDetail(key){
   showModal(`<h3>📅 ${key}</h3>
     <p class="hint" style="margin-top:6px">星期${'日一二三四五六'[d.getDay()]} · ${d.getFullYear()}年第${isoWeek(d)}周</p>
     <p class="lk-lunar">${lunarText(d)}</p>
-    ${hl==='law'?'<p><span class="tag hl-tag-law">法定</span></p>':''}${hl==='off'?'<p><span class="tag hl-tag-off">双休</span></p>':''}
+    ${hl==='law'?`<p><span class="tag hl-tag-law${d.getFullYear()>=2027?'27':''}">法定</span></p>`:''}${hl==='work'?'<p><span class="tag hl-tag-work">班 · 调休上班</span></p>':''}${hl==='off'?`<p><span class="tag hl-tag-off${d.getFullYear()>=2027?'27':''}">双休</span></p>`:''}
     ${jq?'<p>节气：<b style="color:#2e8b57">'+jq+'</b></p>':''}
     ${f.length?'<p>节日：<b>'+f.join('、')+'</b></p>':''}
     ${w?'<p>西方节日：<b style="color:#d96a0b">'+w+'</b></p>':''}
@@ -10286,10 +10420,10 @@ function renderAnni(){
     const el=elapsedYears(a),elTxt=el!==null?' · '+(el===0?'刚开始':'已 '+el.toFixed(1)+'年'):'';
     return `<div class="li anni">
       <div class="ani-ico">${aniIco(a.type)}</div>
-      <div class="li-main"><div class="li-t">${esc(a.name)} <span class="tag pri-m">${esc(a.type)}</span>${ageTag}</div>
-      <div class="li-sub">${a.date} · ${a.cal==='lunar'?'🌙农历':'☀️阳历'} · ${esc(a.rel)} · ${cyc}循环${a.note?' · 📝'+esc(a.note):''}${elTxt}</div></div>
+      <div class="li-main"><div class="li-t">${esc(a.name)} <span class="tag pri-m">${esc(a.type)}</span>${ageTag}</div></div>
       <div class="ani-right"><span class="cd ${cls}">${c===0?'就是今天':c>0?'还有'+c+'天':'已过'+(-c)+'天'}</span>
-        <span class="ani-ops"><button class="mini-btn" onclick="exportCal('${a.id}')" title="导出到iPhone日历">📅</button><button class="mini-btn" onclick="editAnni('${a.id}')">改</button><button class="del" onclick="delAnni('${a.id}')">✕</button></span></div></div>`;
+        <span class="ani-ops"><button class="mini-btn" onclick="exportCal('${a.id}')" title="导出到iPhone日历">📅</button><button class="mini-btn" onclick="editAnni('${a.id}')">改</button><button class="del" onclick="delAnni('${a.id}')">✕</button></span></div>
+      <div class="li-sub anni-sub">${a.date} · ${a.cal==='lunar'?'🌙农历':'☀️阳历'} · ${esc(a.rel)} · ${cyc}循环${a.note?' · 📝'+esc(a.note):''}${elTxt}</div></div>`;
   }).join(''):'<p class="empty">还没有纪念日期，添加一个吧～</p>';
   // 月度总览（日历形式）
   renderAnniCal();
