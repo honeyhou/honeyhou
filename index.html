@@ -9254,8 +9254,8 @@ textarea.inp{resize:none;line-height:1.5}
 <script>
 /* ============ Honey 工作台 App 逻辑 ============ */
 const STORE='honeyAppData_v1';
-const APP_VER='v2.45';
-const APP_VER_DATE='2026-12-16';
+const APP_VER='v2.46';
+const APP_VER_DATE='2026-12-17';
 const MENUS=[
  ['desktop','🏠','桌面','Desktop'],['lucky','📅','日历','Luck day'],
  ['anni','💗','纪念','Anniversary'],['todo','✅','待办','To-do list'],
@@ -9727,8 +9727,11 @@ async function pcRecoverHistory(){
 }
 function renderPcPushed(){
   const arr=(D.pcPushed||[]).slice().sort((a,b)=>b.at-a.at);
-  const allTotal=D.pcAllTotal||0;
-  $id('pcPushedCnt').textContent=(arr.length||allTotal)?('共 '+arr.length+' 条（历史总计 '+allTotal+' 条）'):'';
+  /* 历史总计永久累计：周清只清当前列表 pcPushed，绝不清 pcAllTotal；
+     旧数据若没这个字段，至少不能小于当前列表条数 */
+  const allTotal=Math.max(D.pcAllTotal||0,arr.length);
+  if(allTotal!==D.pcAllTotal){D.pcAllTotal=allTotal;save()}
+  $id('pcPushedCnt').textContent='共 '+arr.length+' 条（历史总计 '+allTotal+' 条）';
   $id('pcPushed').innerHTML=arr.length?arr.slice(0,30).map(d=>
     `<div style="display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap">
       <b style="font-size:13px">${esc(d.code)}</b>
@@ -9737,7 +9740,7 @@ function renderPcPushed(){
       <button class="mini-btn" onclick="pcUndo('${d.id}')" title="推送错了？撤回后回到待推送列表可重新编辑">↩ 撤回</button>
       ${d.site||d.note?'<span style="width:100%;font-size:11px;color:var(--muted)">'+esc(d.site||'')+(d.site&&d.note?' · ':'')+esc(d.note||'')+'</span>':''}
     </div>`).join('')+(arr.length>30?'<p class="hint">只显示最近 30 条，更早的自动清理</p>':'')
-    :'<p class="hint" style="margin-top:10px">还没有推送过。推过的快递会在这里留底（带推送时间），前一天推的也能看到。</p>';
+    :'<p class="hint" style="margin-top:10px">'+(allTotal?('本周已清空。历史累计推送过 '+allTotal+' 条，继续推送会一直累加不清零。'):'还没有推送过。推过的快递会在这里留底（带推送时间），前一天推的也能看到。')+'</p>';
 }
 /* 重新推送：把这条码带 force 时间戳重新写进云端，妈妈端会复活它（哪怕已被周清理或标记已取走） */
 async function pcRepush(id){
@@ -9764,6 +9767,8 @@ async function pcRepush(id){
       body:JSON.stringify({files:{'jiuwo-sync.json':{content:JSON.stringify({at:Date.now(),items:items})}}})
     });
     if(r.ok){
+      /* 重推也是一次真实推送，历史总计 +1；每周只清当前留底列表，不动这个累计 */
+      D.pcAllTotal=(D.pcAllTotal||0)+1;
       it.at=Date.now();it.id=nid;save();renderPcPushed();
       alert('重新推送成功 📦 妈妈那边几分钟内会重新收到 '+it.code);
     }else alert('重推失败（'+r.status+'），检查网络或 Token 是否过期');
@@ -10911,6 +10916,7 @@ function weeklyPcClean(){
   const n=new Date();
   const mon=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7),0,0,0).getTime();
   if((D.pcCleanAt||0)>=mon)return;
+  /* 只清当前留底列表；D.pcAllTotal 是终身累计，永不在这里清零 */
   if((D.pcPushed||[]).length){D.pcPushed.forEach(x=>{D.pcSeen[x.code]=1});D.pcPushed=[]}
   D.pcCleanAt=Date.now();
   save();
