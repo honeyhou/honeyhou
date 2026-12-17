@@ -60,7 +60,9 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .wx-tip{margin-top:.65rem;font-size:.88rem;background:var(--soft);color:var(--accent-d);
   border-radius:12px;padding:.5rem .65rem;font-weight:700;display:flex;gap:.4rem}
 .wx-tip.calm{background:#F4F4F2;color:#6E6A66;font-weight:600}
-.wx-next{margin-top:.45rem;font-size:.8rem;color:var(--muted)}
+/* 明日天气：跟随四套主题色（豆沙红/橘/绿/蓝），与今日提示同色系但更轻 */
+.wx-next{margin-top:.55rem;padding:.4rem .6rem;border-radius:11px;background:var(--soft);color:var(--accent-d);
+  font-size:.78rem;font-weight:800;line-height:1.5;box-shadow:inset 0 0 0 1px var(--line)}
 
 /* 快递 */
 .pc-big{display:flex;align-items:baseline;gap:.4rem;margin-bottom:.7rem}
@@ -395,7 +397,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 <div id="toast"></div>
 <script>
 /* ================= 基础 ================= */
-const APP_VER='v1.16', APP_VER_DATE='2026-12-16';
+const APP_VER='v1.17', APP_VER_DATE='2026-12-17';
 const STORE='jiuwoMamaV1';
 const $id=x=>document.getElementById(x);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -463,7 +465,7 @@ let wxJ=null;
 let wxRetryN=0;
 function wxCacheGet(){try{const c=JSON.parse(localStorage.getItem('jiuwoWxCache')||'null');if(!c||!c.j||c.d!==todayStr()||Date.now()-c.t>=21600000)return null;if(!D.city||c.city!==D.city.name)return null;return c.j}catch(e){return null}}
 async function loadWeather(force){
-  if(!D.city){$id('wxS').textContent='设置里选个城市，就能看天气';$id('wxTip').textContent='还没设置城市 ☁️';$id('wxTip').className='wx-tip calm';return}
+  if(!D.city){$id('wxS').textContent='设置里选个城市，就能看天气';$id('wxTip').textContent='还没设置城市 ☁️';$id('wxTip').className='wx-tip calm';$id('wxNext').textContent='';$id('wxNext').style.display='none';return}
   const c=D.city;
   /* 先用今天同城市的缓存秒显，再后台刷新；城市换了不显示旧城市缓存 */
   if(!wxJ){const cached=wxCacheGet();if(cached){wxJ=cached;renderWeather()}else{$id('wxS').textContent='天气加载中…';$id('wxT').innerHTML='--<i>°</i>';$id('wxHL').innerHTML=' ';$id('wxTip').textContent='正在取'+c.name+'的天气…';$id('wxTip').className='wx-tip calm'}}
@@ -508,8 +510,21 @@ function renderWeather(){
     tip.className='wx-tip calm';
     tip.textContent='✅ 白天（6点-22点）没雨没雪，放心出门';
   }
-  const nC=dl.weather_code[1];
-  $id('wxNext').textContent='明天 '+wName(nC)+' '+wIco(nC)+' '+Math.round(dl.temperature_2m_min[1])+'~'+Math.round(dl.temperature_2m_max[1])+'°';
+  /* 明日天气：与 HONEY呦 / 哈哈杜 同逻辑——天气和最高/最低温全一样就不占位置 */
+  let tomorrowHtml='';
+  if(dl&&dl.time&&dl.time.length>1&&dl.weather_code&&dl.weather_code.length>1){
+    const cMax=Math.round(dl.temperature_2m_max[0]),cMin=Math.round(dl.temperature_2m_min[0]);
+    const tMax=Math.round(dl.temperature_2m_max[1]),tMin=Math.round(dl.temperature_2m_min[1]);
+    const wSame=dl.weather_code[1]===dl.weather_code[0];
+    const tSame=tMax===cMax&&tMin===cMin;
+    if(!(wSame&&tSame)){
+      let diff='';
+      if(tMax<cMax-1)diff=' · 比今天凉 '+(cMax-tMax)+'°';
+      else if(tMax>cMax+1)diff=' · 比今天暖 '+(tMax-cMax)+'°';
+      tomorrowHtml='🌅 明日 '+wIco(dl.weather_code[1])+' '+wName(dl.weather_code[1])+' '+tMin+'~'+tMax+'°'+diff;
+    }
+  }
+  const nx=$id('wxNext');nx.textContent=tomorrowHtml;nx.style.display=tomorrowHtml?'block':'none';
 }
 
 /* 超时保险：ms 毫秒没回音就报错，上层自动切备用数据源 */
