@@ -9254,8 +9254,8 @@ textarea.inp{resize:none;line-height:1.5}
 <script>
 /* ============ Honey 工作台 App 逻辑 ============ */
 const STORE='honeyAppData_v1';
-const APP_VER='v2.46';
-const APP_VER_DATE='2026-12-17';
+const APP_VER='v2.47';
+const APP_VER_DATE='2026-12-18';
 const MENUS=[
  ['desktop','🏠','桌面','Desktop'],['lucky','📅','日历','Luck day'],
  ['anni','💗','纪念','Anniversary'],['todo','✅','待办','To-do list'],
@@ -9364,7 +9364,9 @@ function load(){try{const r=localStorage.getItem(STORE);if(r){const d=JSON.parse
   (d.annis||[]).forEach(a=>{if(!a.cal)a.cal='solar'});
   /* 迁移：老数据类型列表补「变好」（插在「其他」前面） */
   if(d.anniTypes&&!d.anniTypes.includes('变好')){const i=d.anniTypes.indexOf('其他');d.anniTypes.splice(i<0?d.anniTypes.length:i,0,'变好')}
-  d.todos=d.todos||[];d.yummy=d.yummy||[];d.wishes=d.wishes||[];d.annis=d.annis||[];d.supps=d.supps||[];d.moods=d.moods||{};d.memeSeen=d.memeSeen||{};d.sync=Object.assign({gist:'',token:''},d.sync||{});d.theme=Object.assign({},DEF_THEME,d.theme||{});d.parcelPush=d.parcelPush||{at:0,n:0};d.pcSeen=d.pcSeen||{};d.pcPushed=d.pcPushed||[];d.pcCleanAt=d.pcCleanAt||0;if(d.pcAllTotal===undefined)d.pcAllTotal=(d.pcPushed||[]).length;if(d.city===undefined)d.city=null;
+  d.todos=d.todos||[];d.yummy=d.yummy||[];d.wishes=d.wishes||[];d.annis=d.annis||[];d.supps=d.supps||[];d.moods=d.moods||{};d.memeSeen=d.memeSeen||{};d.sync=Object.assign({gist:'',token:''},d.sync||{});d.theme=Object.assign({},DEF_THEME,d.theme||{});d.parcelPush=d.parcelPush||{at:0,n:0};d.pcSeen=d.pcSeen||{};d.pcPushed=d.pcPushed||[];d.pcCleanAt=d.pcCleanAt||0;/* 历史累计回填：pcSeen 是周清时留下的「所有推过的码」，用它补回 v2.45 之前被清掉的历史 */
+{const _seenN=Object.keys(d.pcSeen||{}).length,_listN=(d.pcPushed||[]).length;
+ if(d.pcAllTotal===undefined||d.pcAllTotal<Math.max(_seenN,_listN))d.pcAllTotal=Math.max(_seenN,_listN);}if(d.city===undefined)d.city=null;
   if(!d.projects||!d.projects.length){const p=d.project&&d.project.name?d.project:{name:'🌸 四年还款大计',total:20000,paid:0};d.projects=[Object.assign({id:uid()},p)];}
   delete d.project;
   d.projects.forEach(p=>{if(!p.id)p.id=uid()});
@@ -9729,7 +9731,7 @@ function renderPcPushed(){
   const arr=(D.pcPushed||[]).slice().sort((a,b)=>b.at-a.at);
   /* 历史总计永久累计：周清只清当前列表 pcPushed，绝不清 pcAllTotal；
      旧数据若没这个字段，至少不能小于当前列表条数 */
-  const allTotal=Math.max(D.pcAllTotal||0,arr.length);
+  const allTotal=Math.max(D.pcAllTotal||0,arr.length,Object.keys(D.pcSeen||{}).length);
   if(allTotal!==D.pcAllTotal){D.pcAllTotal=allTotal;save()}
   $id('pcPushedCnt').textContent='共 '+arr.length+' 条（历史总计 '+allTotal+' 条）';
   $id('pcPushed').innerHTML=arr.length?arr.slice(0,30).map(d=>
