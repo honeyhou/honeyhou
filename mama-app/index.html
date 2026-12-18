@@ -397,7 +397,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 <div id="toast"></div>
 <script>
 /* ================= 基础 ================= */
-const APP_VER='v1.17', APP_VER_DATE='2026-12-17';
+const APP_VER='v1.18', APP_VER_DATE='2026-12-18';
 const STORE='jiuwoMamaV1';
 const $id=x=>document.getElementById(x);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -519,8 +519,8 @@ function renderWeather(){
     const tSame=tMax===cMax&&tMin===cMin;
     if(!(wSame&&tSame)){
       let diff='';
-      if(tMax<cMax-1)diff=' · 比今天凉 '+(cMax-tMax)+'°';
-      else if(tMax>cMax+1)diff=' · 比今天暖 '+(tMax-cMax)+'°';
+      if(tMax<cMax)diff=' · 比今天凉 '+(cMax-tMax)+'°';
+      else if(tMax>cMax)diff=' · 比今天暖 '+(tMax-cMax)+'°';
       tomorrowHtml='🌅 明日 '+wIco(dl.weather_code[1])+' '+wName(dl.weather_code[1])+' '+tMin+'~'+tMax+'°'+diff;
     }
   }
