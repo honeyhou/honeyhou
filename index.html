@@ -9254,7 +9254,7 @@ textarea.inp{resize:none;line-height:1.5}
 <script>
 /* ============ Honey 工作台 App 逻辑 ============ */
 const STORE='honeyAppData_v1';
-const APP_VER='v2.47';
+const APP_VER='v2.48';
 const APP_VER_DATE='2026-12-18';
 const MENUS=[
  ['desktop','🏠','桌面','Desktop'],['lucky','📅','日历','Luck day'],
@@ -9577,8 +9577,8 @@ function renderWxLine(){
     if(!(wSame&&tSame)){
       /* 温差描述：对比最高温，向上/向下/持平 */
       let diff='';
-      if(tMax<cMax-1)diff=' · 比今天凉 '+(cMax-tMax)+'°';
-      else if(tMax>cMax+1)diff=' · 比今天暖 '+(tMax-cMax)+'°';
+      if(tMax<cMax)diff=' · 比今天凉 '+(cMax-tMax)+'°';
+      else if(tMax>cMax)diff=' · 比今天暖 '+(tMax-cMax)+'°';
       tomorrowHtml='<div class="wx-tmr">🌅 明日 '+wIco(dl.weather_code[1])+' '+wName(dl.weather_code[1])+' '+tMin+'~'+tMax+'°'+diff+'</div>';
     }
   }
