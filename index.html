@@ -233,6 +233,7 @@ textarea.inp{resize:none;line-height:1.5}
 .set-row input[type=color]::-webkit-color-swatch{border:none;border-radius:50%;box-shadow:0 0 0 2px var(--line) inset}
 .set-row input[type=range]{width:140px;accent-color:var(--accent)}
 .proj-name{font-size:14px;font-weight:bold;color:var(--title)}
+.pj-set{margin:-4px 0 8px}
 .proj-nums{display:grid;grid-template-columns:repeat(3,1fr);margin:10px 0;font-size:12px;color:var(--muted)}
 .proj-nums>span{position:relative;display:grid;grid-template-rows:20px 16px;justify-items:center;align-items:center;line-height:1.2;text-align:center}
 .proj-nums b{grid-row:1;color:var(--accent);font-size:15px}
@@ -243,7 +244,7 @@ textarea.inp{resize:none;line-height:1.5}
 .proj-nums .pj-left,.proj-nums .pj-left b{color:#1B8A5A}
 /* 还差：金额上移加大，标签仍与另两组同一行；绿色椭圆圈住金额+文字 */
 .proj-nums .pj-left b{font-size:22px;position:relative;top:-14px}
-.proj-nums .pj-left::before{content:"";position:absolute;left:50%;top:-40px;transform:translateX(-50%);width:88px;height:76px;border:2px solid #1B8A5A;border-radius:50%;pointer-events:none}
+.proj-nums .pj-left::before{content:"";position:absolute;left:50%;top:-44px;transform:translateX(-50%);width:104px;height:86px;border:2px solid #1B8A5A;border-radius:50%;pointer-events:none}
 #modalMask{position:fixed;inset:0;background:rgba(20,40,25,.45);display:none;align-items:center;justify-content:center;z-index:99;padding:20px}
 #modalMask.show{display:flex}
 #modalBox{background:var(--card);border-radius:22px;padding:18px;width:100%;max-width:340px;animation:fadeIn .2s;max-height:80vh;overflow-y:auto}
@@ -9262,7 +9263,7 @@ textarea.inp{resize:none;line-height:1.5}
 <script>
 /* ============ Honey 工作台 App 逻辑 ============ */
 const STORE='honeyAppData_v1';
-const APP_VER='v2.49';
+const APP_VER='v2.50';
 const APP_VER_DATE='2026-12-18';
 const MENUS=[
  ['desktop','🏠','桌面','Desktop'],['lucky','📅','日历','Luck day'],
@@ -10051,8 +10052,8 @@ function renderMoney(){
     const pjPaid=Math.min(pj.paid,pj.total);
     const pct=pj.total?Math.round(pjPaid/pj.total*100):0;
     return `<div class="card money-project">
-      <div class="sec-title">🎯 ${esc(pj.name)} <span class="en">Project</span>
-        <button class="mini-btn" onclick="editProject('${pj.id}')">✏️ 设置</button></div>
+      <div class="sec-title">🎯 ${esc(pj.name)} <span class="en">Project</span></div>
+      <div class="pj-set"><button class="mini-btn" onclick="editProject('${pj.id}')">✏️ 设置</button></div>
       <div class="proj-nums"><span class="pj-total"><b>¥${pj.total}</b><span>总金额</span></span><span class="pj-paid"><b>¥${pjPaid}</b><span>已还</span></span><span class="pj-left"><b>¥${pj.total-pjPaid}</b><span>还差</span></span></div>
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="bar-txt">已还 ${pct}%</div>
