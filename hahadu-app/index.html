@@ -517,7 +517,7 @@ input[type=date].inp,input[type=number].inp{color-scheme:dark}
 
 /* ================= BeatCraft · 音乐制作人工作台 ================= */
 const STORE='hahaduData_v1';
-const APP_VER='v1.42', APP_VER_DATE='2026-12-16';
+const APP_VER='v1.43', APP_VER_DATE='2026-12-18';
 const MENUS=[
  ['home','🏠','工作台','Home'],['lucky','📅','日历','Luck day'],
  ['project','🎛️','项目交付','Projects'],
@@ -1633,8 +1633,8 @@ function renderWxLine(){
     const tSame=tMax===cMax&&tMin===cMin;
     if(!(wSame&&tSame)){
       let diff='';
-      if(tMax<cMax-1)diff=' · 比今天凉 '+(cMax-tMax)+'°';
-      else if(tMax>cMax+1)diff=' · 比今天暖 '+(tMax-cMax)+'°';
+      if(tMax<cMax)diff=' · 比今天凉 '+(cMax-tMax)+'°';
+      else if(tMax>cMax)diff=' · 比今天暖 '+(tMax-cMax)+'°';
       tomorrowHtml='<div class="wx-tmr">🌅 明日 '+wIco(dl.weather_code[1])+' '+wName(dl.weather_code[1])+' '+tMin+'~'+tMax+'°'+diff+'</div>';
     }
   }
