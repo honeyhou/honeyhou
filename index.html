@@ -9263,8 +9263,8 @@ textarea.inp{resize:none;line-height:1.5}
 <script>
 /* ============ Honey 工作台 App 逻辑 ============ */
 const STORE='honeyAppData_v1';
-const APP_VER='v2.50';
-const APP_VER_DATE='2026-12-18';
+const APP_VER='v2.51';
+const APP_VER_DATE='2026-12-19';
 const MENUS=[
  ['desktop','🏠','桌面','Desktop'],['lucky','📅','日历','Luck day'],
  ['anni','💗','纪念','Anniversary'],['todo','✅','待办','To-do list'],
@@ -10706,10 +10706,29 @@ function renderYummy(){
   $id('ymList').innerHTML=D.yummy.length?D.yummy.map(y=>
       `<div class="li ${y.eaten?'done':''}">
         ${y.photo?`<img class="thumb" src="${y.photo}">`:'<div class="thumb thumb-e">🍰</div>'}
-        <div class="li-main"><div class="li-t">${esc(y.name)} <span class="tag pri-m">${y.meal}</span></div></div>
+        <div class="li-main" style="cursor:pointer" onclick="editYummy('${y.id}')" title="点这里修改"><div class="li-t">${esc(y.name)} <span class="tag pri-m">${y.meal}</span> <span style="color:var(--muted);font-size:.8em">✏️</span></div></div>
         <label class="eat-cb"><input type="checkbox" ${y.eaten?'checked':''} onchange="tgYummy('${y.id}')">已吃</label>
         <button class="del" onclick="delYummy('${y.id}')">✕</button></div>`).join('')
     :'<p class="empty">还没有记录，先馋一个～</p>';
+}
+function editYummy(id){
+  const y=D.yummy.find(o=>o.id===id);if(!y)return;
+  const meals=['早餐','午餐','下午茶','晚餐','宵夜','零食'];
+  tmpPhotos.edYm=y.photo||'';
+  showModal(`<h3>✏️ 修改想吃</h3>
+    <div class="photo-box" onclick="pickPhoto('edYm')">
+      <img id="edYmPrev" style="display:${y.photo?'block':'none'}" src="${y.photo||''}"><span id="edYmHint" style="display:${y.photo?'none':''}">🥄 点击更换照片</span>
+    </div>
+    <input class="inp" id="edYmName" value="${esc(y.name)}" style="margin-top:8px">
+    <select class="inp" id="edYmMeal" style="margin-top:8px">${meals.map(m=>`<option${m===y.meal?' selected':''}>${m}</option>`).join('')}</select>
+    <div class="m-btns"><button class="btn" onclick="saveYummyEdit('${y.id}')">保存</button>
+    <button class="btn ghost" onclick="closeModal()">取消</button></div>`);
+}
+function saveYummyEdit(id){
+  const v=$id('edYmName').value.trim();if(!v)return alert('写下想吃的名字～');
+  const y=D.yummy.find(o=>o.id===id);if(!y)return;
+  y.name=v;y.meal=$id('edYmMeal').value;y.photo=tmpPhotos.edYm||'';
+  delete tmpPhotos.edYm;save();closeModal();renderYummy();
 }
 function tgYummy(id){const y=D.yummy.find(o=>o.id===id);y.eaten=!y.eaten;save();renderYummy()}
 function delYummy(id){D.yummy=D.yummy.filter(o=>o.id!==id);save();renderYummy()}
@@ -10731,10 +10750,28 @@ function renderWish(){
     `<div class="month-group"><div class="mg-head">${m.replace('-','年')}月</div>${by[m].map(w=>
       `<div class="li ${w.done?'done':''}">
         ${w.photo?`<img class="thumb" src="${w.photo}">`:'<div class="thumb thumb-e">🎁</div>'}
-        <div class="li-main"><div class="li-t">${esc(w.name)}</div><div class="li-sub">计划 ${w.when} 购入</div></div>
+        <div class="li-main" style="cursor:pointer" onclick="editWish('${w.id}')" title="点这里修改"><div class="li-t">${esc(w.name)} <span style="color:var(--muted);font-size:.8em">✏️</span></div><div class="li-sub">计划 ${w.when} 购入</div></div>
         <input type="checkbox" ${w.done?'checked':''} onchange="tgWish('${w.id}')">
         <button class="del" onclick="delWish('${w.id}')">✕</button></div>`).join('')}</div>`).join('')
     ||'<p class="empty">心愿单空空的，许一个吧 ✨</p>';
+}
+function editWish(id){
+  const w=D.wishes.find(o=>o.id===id);if(!w)return;
+  tmpPhotos.edWs=w.photo||'';
+  showModal(`<h3>✏️ 修改心愿</h3>
+    <div class="photo-box" onclick="pickPhoto('edWs')">
+      <img id="edWsPrev" style="display:${w.photo?'block':'none'}" src="${w.photo||''}"><span id="edWsHint" style="display:${w.photo?'none':''}">🎁 点击更换照片</span>
+    </div>
+    <input class="inp" id="edWsName" value="${esc(w.name)}" style="margin-top:8px">
+    <input class="inp" type="month" id="edWsWhen" value="${w.when}" style="margin-top:8px">
+    <div class="m-btns"><button class="btn" onclick="saveWishEdit('${w.id}')">保存</button>
+    <button class="btn ghost" onclick="closeModal()">取消</button></div>`);
+}
+function saveWishEdit(id){
+  const v=$id('edWsName').value.trim();if(!v)return alert('写下想要的东西～');
+  const w=D.wishes.find(o=>o.id===id);if(!w)return;
+  w.name=v;w.when=$id('edWsWhen').value||w.when;w.photo=tmpPhotos.edWs||'';
+  delete tmpPhotos.edWs;save();closeModal();renderWish();
 }
 function tgWish(id){const w=D.wishes.find(o=>o.id===id);w.done=!w.done;save();renderWish()}
 function delWish(id){D.wishes=D.wishes.filter(o=>o.id!==id);save();renderWish()}
